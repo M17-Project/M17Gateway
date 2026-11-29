@@ -67,8 +67,6 @@ m_logFileRoot(),
 m_logFileRotate(true),
 m_logMQTTLevel(0U),
 m_aprsEnabled(false),
-m_aprsAddress("127.0.0.1"),
-m_aprsPort(8673U),
 m_aprsSuffix(),
 m_aprsDescription(),
 m_aprsSymbol(),
@@ -237,10 +235,6 @@ bool CConf::read()
 		} else if (section == SECTION::APRS) {
 			if (::strcmp(key, "Enable") == 0)
 				m_aprsEnabled = ::atoi(value) == 1;
-			else if (::strcmp(key, "Address") == 0)
-				m_aprsAddress = value;
-			else if (::strcmp(key, "Port") == 0)
-				m_aprsPort = (unsigned int)::atoi(value);
 			else if (::strcmp(key, "Suffix") == 0)
 				m_aprsSuffix = value;
 			else if (::strcmp(key, "Description") == 0)
@@ -421,16 +415,6 @@ unsigned int CConf::getLogMQTTLevel() const
 bool CConf::getAPRSEnabled() const
 {
 	return m_aprsEnabled;
-}
-
-std::string CConf::getAPRSAddress() const
-{
-	return m_aprsAddress;
-}
-
-unsigned int CConf::getAPRSPort() const
-{
-	return m_aprsPort;
 }
 
 std::string CConf::getAPRSSuffix() const

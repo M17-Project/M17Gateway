@@ -60,8 +60,6 @@ public:
 
 	// The APRS section
 	bool         getAPRSEnabled() const;
-	std::string  getAPRSAddress() const;
-	unsigned int getAPRSPort() const;
 	std::string  getAPRSSuffix() const;
 	std::string  getAPRSDescription() const;
 	std::string  getAPRSSymbol() const;
@@ -128,8 +126,6 @@ private:
 	unsigned int m_logMQTTLevel;
 
 	bool         m_aprsEnabled;
-	std::string  m_aprsAddress;
-	unsigned int m_aprsPort;
 	std::string  m_aprsSuffix;
 	std::string  m_aprsDescription;
 	std::string  m_aprsSymbol;
