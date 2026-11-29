@@ -48,6 +48,7 @@ m_rptPort(0U),
 m_myPort(0U),
 m_debug(false),
 m_daemon(false),
+m_rfDrop(),
 m_rxFrequency(0U),
 m_txFrequency(0U),
 m_power(0U),
@@ -170,6 +171,21 @@ bool CConf::read()
 				m_debug = ::atoi(value) == 1;
 			else if (::strcmp(key, "Daemon") == 0)
 				m_daemon = ::atoi(value) == 1;
+			else if (::strcmp(key, "RFDrop") == 0) {
+				// Destinations heard on RF that are not sent to the
+				// reflector, comma separated.
+				m_rfDrop.clear();
+				char* p = ::strtok(value, ",");
+				while (p != nullptr) {
+					std::string dest(p);
+					dest.erase(0U, dest.find_first_not_of(' '));
+					dest.erase(dest.find_last_not_of(' ') + 1U);
+					std::transform(dest.begin(), dest.end(), dest.begin(), ::toupper);
+					if (!dest.empty())
+						m_rfDrop.push_back(dest);
+					p = ::strtok(nullptr, ",");
+				}
+			}
 		} else if (section == SECTION::INFO) {
 			if (::strcmp(key, "TXFrequency") == 0)
 				m_txFrequency = (unsigned int)::atoi(value);
@@ -285,6 +301,11 @@ bool CConf::getDebug() const
 bool CConf::getDaemon() const
 {
 	return m_daemon;
+}
+
+std::vector<std::string> CConf::getRFDrop() const
+{
+	return m_rfDrop;
 }
 
 unsigned int CConf::getRxFrequency() const

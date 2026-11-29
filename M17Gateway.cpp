@@ -425,6 +425,8 @@ int CM17Gateway::run()
 	LogMessage("M17Gateway-%s is starting", VERSION);
 	LogMessage("Built %s %s (GitID #%.7s)", __TIME__, __DATE__, gitversion);
 
+	std::vector<std::string> rfDrop = m_conf.getRFDrop();
+
 	std::string startupReflector = m_conf.getNetworkStartup();
 	bool revert = m_conf.getNetworkRevert();
 
@@ -619,7 +621,13 @@ int CM17Gateway::run()
 			if (m_gps != nullptr)
 				m_gps->process(lsf);
 
-			if (dst == "ECHO") {
+			std::string dest(dst);
+			dest.erase(dest.find_last_not_of(' ') + 1U);
+
+			if (std::find(rfDrop.cbegin(), rfDrop.cend(), dest) != rfDrop.cend()) {
+				// Listed in [General] RFDrop: for this station only,
+				// never sent to the reflector.
+			} else if (dst == "ECHO") {
 				if (m_status != M17_STATUS::ECHO) {
 					m_oldStatus = m_status;
 					echo.clear();
