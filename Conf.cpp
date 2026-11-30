@@ -19,6 +19,7 @@
 #include "Conf.h"
 #include "Log.h"
 #include "M17Defines.h"
+#include "M17Utils.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -232,9 +233,7 @@ bool CConf::read()
 			else if (::strcmp(key, "HangTime") == 0)
 				m_networkHangTime = (unsigned int)::atoi(value);
 			else if (::strcmp(key, "Startup") == 0) {
-				m_networkStartup = value;
-				std::replace(m_networkStartup.begin(), m_networkStartup.end(), '_', ' ');
-				m_networkStartup.resize(M17_CALLSIGN_LENGTH, ' ');
+				m_networkStartup = CM17Utils::reflectorName(value);
 			} else if (::strcmp(key, "Revert") == 0)
 				m_networkRevert = ::atoi(value) == 1;
 			else if (::strcmp(key, "Debug") == 0)
