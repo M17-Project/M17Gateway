@@ -788,9 +788,7 @@ int CM17Gateway::run()
 			if (res > 0) {
 				buffer[res] = '\0';
 				if (::memcmp(buffer + 0U, "Reflector", 9U) == 0) {
-					std::string reflector = ((strlen((char*)buffer + 0U) > 10) ? std::string((char*)(buffer + 10U)) : "");
-					std::replace(reflector.begin(), reflector.end(), '_', ' ');
-					reflector.resize(M17_CALLSIGN_LENGTH, ' ');
+					std::string reflector = CM17Utils::reflectorName((strlen((char*)buffer + 0U) > 10) ? std::string((char*)(buffer + 10U)) : "");
 
 					if (reflector != m_reflector) {
 						if (m_status == M17_STATUS::LINKED || m_status == M17_STATUS::LINKING) {

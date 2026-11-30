@@ -30,6 +30,10 @@ public:
 	static void encodeCallsign(const std::string& callsign, unsigned char* encoded);
 	static std::string decodeCallsign(const unsigned char* encoded);
 
+	// A reflector and module from a remote command or the config, "URFSIN_C" or "URFSIN__C",
+	// as the nine characters the gateway uses, "URFSIN  C"
+	static std::string reflectorName(const std::string& text);
+
 	// The M17 CRC-16 (polynomial 0x5935, initial value 0xFFFF)
 	static uint16_t createCRC16(const unsigned char* data, unsigned int length);
 	static void addCRC16(unsigned char* data, unsigned int length);
