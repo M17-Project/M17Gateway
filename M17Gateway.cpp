@@ -997,19 +997,16 @@ void CM17Gateway::createGPS()
 
 	m_writer->setInfo(txFrequency, rxFrequency, desc, symbol);
 
-	// bool enabled = m_conf.getGPSDEnabled();
-	// if (enabled) {
-	//        std::string address = m_conf.getGPSDAddress();
-	//        std::string port    = m_conf.getGPSDPort();
-	//
-	//        m_writer->setGPSDLocation(address, port);
-	// } else {
-	        float latitude  = m_conf.getLatitude();
-                float longitude = m_conf.getLongitude();
-                int height      = m_conf.getHeight();
+	// The fixed position, used when GPS isn't (or isn't built in)
+	float latitude  = m_conf.getLatitude();
+	float longitude = m_conf.getLongitude();
+	int height      = m_conf.getHeight();
 
-                m_writer->setStaticLocation(latitude, longitude, height);
-	// }
+	m_writer->setStaticLocation(latitude, longitude, height);
+
+	// GPS from gpsd ([GPSD] Enable), when built with gpsd
+	if (m_conf.getGPSDEnabled())
+		m_writer->setGPSDLocation(m_conf.getGPSDAddress(), m_conf.getGPSDPort());
 
 	bool ret = m_writer->open();
 	if (!ret) {

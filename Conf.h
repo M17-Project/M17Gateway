@@ -65,6 +65,11 @@ public:
 	std::string  getAPRSDescription() const;
 	std::string  getAPRSSymbol() const;
 
+	// The GPSD section
+	bool         getGPSDEnabled() const;
+	std::string  getGPSDAddress() const;
+	std::string  getGPSDPort() const;
+
 	// The Voice section
 	bool         getVoiceEnabled() const;
 	std::string  getVoiceLanguage() const;
@@ -117,6 +122,10 @@ private:
 	std::string  m_aprsSuffix;
 	std::string  m_aprsDescription;
 	std::string  m_aprsSymbol;
+
+	bool         m_gpsdEnabled;
+	std::string  m_gpsdAddress;
+	std::string  m_gpsdPort;
 
 	bool         m_voiceEnabled;
 	std::string  m_voiceLanguage;

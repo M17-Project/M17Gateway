@@ -35,6 +35,7 @@ enum class SECTION {
 	INFO,
 	LOG,
 	APRS,
+	GPSD,
 	VOICE,
 	NETWORK,
 	REMOTE_COMMANDS
@@ -69,6 +70,9 @@ m_aprsPort(8673U),
 m_aprsSuffix(),
 m_aprsDescription(),
 m_aprsSymbol(),
+m_gpsdEnabled(false),
+m_gpsdAddress("127.0.0.1"),
+m_gpsdPort("2947"),
 m_voiceEnabled(true),
 m_voiceLanguage("en_GB"),
 m_voiceDirectory(),
@@ -114,6 +118,8 @@ bool CConf::read()
 				section = SECTION::LOG;
 			else if (::strncmp(buffer, "[APRS]", 6U) == 0)
 				section = SECTION::APRS;
+			else if (::strncmp(buffer, "[GPSD]", 6U) == 0)
+				section = SECTION::GPSD;
 			else if (::strncmp(buffer, "[Voice]", 7U) == 0)
 				section = SECTION::VOICE;
 			else if (::strncmp(buffer, "[Network]", 9U) == 0)
@@ -228,6 +234,13 @@ bool CConf::read()
 				m_aprsDescription = value;
                         else if (::strcmp(key, "Symbol") == 0)
                                 m_aprsSymbol = value;
+		} else if (section == SECTION::GPSD) {
+			if (::strcmp(key, "Enable") == 0)
+				m_gpsdEnabled = ::atoi(value) == 1;
+			else if (::strcmp(key, "Address") == 0)
+				m_gpsdAddress = value;
+			else if (::strcmp(key, "Port") == 0)
+				m_gpsdPort = value;
 		} else if (section == SECTION::VOICE) {
 			if (::strcmp(key, "Enabled") == 0)
 				m_voiceEnabled = ::atoi(value) == 1;
@@ -400,6 +413,21 @@ std::string CConf::getAPRSDescription() const
 std::string CConf::getAPRSSymbol() const
 {
        return m_aprsSymbol;
+}
+
+bool CConf::getGPSDEnabled() const
+{
+	return m_gpsdEnabled;
+}
+
+std::string CConf::getGPSDAddress() const
+{
+	return m_gpsdAddress;
+}
+
+std::string CConf::getGPSDPort() const
+{
+	return m_gpsdPort;
 }
 
 bool CConf::getVoiceEnabled() const
