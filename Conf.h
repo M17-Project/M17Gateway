@@ -38,6 +38,7 @@ public:
 	unsigned short getMyPort() const;
 	bool         getDebug() const;
 	bool         getDaemon() const;
+	std::vector<std::string> getRFDrop() const;
 
 	// The Info section
 	unsigned int getRxFrequency() const;
@@ -64,6 +65,11 @@ public:
 	std::string  getAPRSSuffix() const;
 	std::string  getAPRSDescription() const;
 	std::string  getAPRSSymbol() const;
+
+	// The GPSD section
+	bool         getGPSDEnabled() const;
+	std::string  getGPSDAddress() const;
+	std::string  getGPSDPort() const;
 
 	// The Voice section
 	bool         getVoiceEnabled() const;
@@ -103,6 +109,7 @@ private:
 	unsigned short m_myPort;
 	bool         m_debug;
 	bool         m_daemon;
+	std::vector<std::string> m_rfDrop;
 
 	unsigned int m_rxFrequency;
 	unsigned int m_txFrequency;
@@ -126,6 +133,10 @@ private:
 	std::string  m_aprsSuffix;
 	std::string  m_aprsDescription;
 	std::string  m_aprsSymbol;
+
+	bool         m_gpsdEnabled;
+	std::string  m_gpsdAddress;
+	std::string  m_gpsdPort;
 
 	bool         m_voiceEnabled;
 	std::string  m_voiceLanguage;

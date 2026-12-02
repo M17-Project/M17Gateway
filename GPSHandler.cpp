@@ -38,7 +38,11 @@ m_suffix(suffix)
 	assert(!callsign.empty());
 	assert(writer != nullptr);
 
-	m_callsign += "-" + suffix;
+	// As the station's beacon (CAPRSWriter): no M17 Station ID, and no dash
+	// without an SSID.
+	m_callsign = m_callsign.substr(0U, m_callsign.find('-'));
+	if (!suffix.empty())
+		m_callsign += "-" + suffix.substr(0U, 2U);
 }
 
 CGPSHandler::~CGPSHandler()

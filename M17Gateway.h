@@ -68,6 +68,7 @@ private:
 	unsigned int     m_addrLen;
 	sockaddr_storage m_addr;
 	char             m_module;
+	uint16_t         m_rfLinkId;
 	CAPRSWriter*     m_writer;
 	CGPSHandler*     m_gps;
 	bool             m_legacy;

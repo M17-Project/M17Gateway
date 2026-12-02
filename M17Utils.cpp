@@ -19,6 +19,7 @@
 #include "M17Utils.h"
 #include "M17Defines.h"
 
+#include <algorithm>
 #include <cassert>
 #include <cstdint>
 
@@ -121,4 +122,26 @@ void CM17Utils::addCRC16(unsigned char* data, unsigned int length)
 
 	data[length + 0U] = (crc >> 8) & 0xFFU;
 	data[length + 1U] = (crc >> 0) & 0xFFU;
+}
+
+std::string CM17Utils::reflectorName(const std::string& text)
+{
+	std::string name = text;
+	std::replace(name.begin(), name.end(), '_', ' ');
+
+	size_t end = name.find_last_not_of(' ');
+	name.resize((end == std::string::npos) ? 0U : end + 1U);
+
+	// A name shorter than seven characters followed by a module: the module goes in the last place
+	size_t length = name.length();
+	if (length >= 3U && length < M17_CALLSIGN_LENGTH && name.at(length - 2U) == ' ') {
+		char module = name.at(length - 1U);
+		name.resize(length - 1U);
+		name.resize(M17_CALLSIGN_LENGTH - 1U, ' ');
+		name.push_back(module);
+	}
+
+	name.resize(M17_CALLSIGN_LENGTH, ' ');
+
+	return name;
 }

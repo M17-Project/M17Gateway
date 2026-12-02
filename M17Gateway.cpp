@@ -148,6 +148,7 @@ m_reflector(),
 m_addrLen(0U),
 m_addr(),
 m_module(' '),
+m_rfLinkId(0U),
 m_writer(nullptr),
 m_gps(nullptr),
 m_legacy(false),
@@ -450,6 +451,8 @@ int CM17Gateway::run()
 	LogMessage("Built %s %s (GitID #%.7s)", __TIME__, __DATE__, gitversion);
 	writeJSONStatus("M17Gateway is starting");
 
+	std::vector<std::string> rfDrop = m_conf.getRFDrop();
+
 	std::string startupReflector = m_conf.getNetworkStartup();
 	bool revert = m_conf.getNetworkRevert();
 
@@ -493,11 +496,11 @@ int CM17Gateway::run()
 		command.erase(command.find_last_not_of(" \t\r\n") + 1U);
 
 		if (command.compare(0U, 9U, "Reflector") == 0) {
-			std::string reflector = (command.length() > 10U) ? command.substr(10U) : "";
-			std::replace(reflector.begin(), reflector.end(), '_', ' ');
-			reflector.resize(M17_CALLSIGN_LENGTH, ' ');
+			std::string reflector = CM17Utils::reflectorName((command.length() > 10U) ? command.substr(10U) : "");
 
-			if (reflector != m_reflector) {
+			// As for RF: the current reflector again when not linked to it.
+			bool unlinked = (m_status == M17_STATUS::NOTLINKED) || (m_status == M17_STATUS::UNLINKING);
+			if (reflector != m_reflector || (unlinked && !reflector.empty())) {
 				if (m_status == M17_STATUS::LINKED || m_status == M17_STATUS::LINKING) {
 					LogMessage("Unlinked from reflector %s by remote command%s", m_reflector.c_str(), via.c_str());
 
@@ -740,7 +743,13 @@ int CM17Gateway::run()
 			if (m_gps != nullptr)
 				m_gps->process(lsf);
 
-			if (dst == "ECHO") {
+			std::string dest(dst);
+			dest.erase(dest.find_last_not_of(' ') + 1U);
+
+			if (std::find(rfDrop.cbegin(), rfDrop.cend(), dest) != rfDrop.cend()) {
+				// Listed in [General] RFDrop: for this station only,
+				// never sent to the reflector.
+			} else if (dst == "ECHO") {
 				if (m_status != M17_STATUS::ECHO) {
 					m_oldStatus = m_status;
 					echo.clear();
@@ -774,7 +783,17 @@ int CM17Gateway::run()
 				std::string reflector = dst;
 				char module = reflector.at(M17_CALLSIGN_LENGTH - 1U);
 
-				if (reflector != m_reflector && module >= 'A' && module <= 'Z') {
+				// The current reflector again only when not linked to it: after
+				// an UNLINK (or an unlink for inactivity) m_reflector still
+				// names it, and it has to be possible to link back. Only once
+				// per transmission: every frame of it carries the request, and
+				// if the reflector rejects the link, the status is NOTLINKED
+				// again before the transmission ends.
+				uint16_t id = (buffer[4U] << 8) + (buffer[5U] << 0);
+				bool unlinked = ((m_status == M17_STATUS::NOTLINKED) || (m_status == M17_STATUS::UNLINKING)) && (id != m_rfLinkId);
+				if ((reflector != m_reflector || unlinked) && module >= 'A' && module <= 'Z') {
+					m_rfLinkId = id;
+
 					if (m_status == M17_STATUS::LINKED || m_status == M17_STATUS::LINKING) {
 						LogMessage("Unlinking from reflector %s triggered by %s", m_reflector.c_str(), src.c_str());
 
@@ -1054,13 +1073,12 @@ void CM17Gateway::createGPS()
 		return;
 
 	std::string callsign  = m_conf.getCallsign();
-	std::string rptSuffix = m_conf.getSuffix();
 	std::string address   = m_conf.getAPRSAddress();
 	unsigned int port     = m_conf.getAPRSPort();
 	std::string suffix    = m_conf.getAPRSSuffix();
 	bool debug            = m_conf.getDebug();
 
-	m_writer = new CAPRSWriter(callsign, rptSuffix, address, port, debug);
+	m_writer = new CAPRSWriter(callsign, suffix, address, port, debug);
 
 	unsigned int txFrequency = m_conf.getTxFrequency();
 	unsigned int rxFrequency = m_conf.getRxFrequency();
@@ -1069,19 +1087,16 @@ void CM17Gateway::createGPS()
 
 	m_writer->setInfo(txFrequency, rxFrequency, desc, symbol);
 
-	// bool enabled = m_conf.getGPSDEnabled();
-	// if (enabled) {
-	//        std::string address = m_conf.getGPSDAddress();
-	//        std::string port    = m_conf.getGPSDPort();
-	//
-	//        m_writer->setGPSDLocation(address, port);
-	// } else {
-	        float latitude  = m_conf.getLatitude();
-                float longitude = m_conf.getLongitude();
-                int height      = m_conf.getHeight();
+	// The fixed position, used when GPS isn't (or isn't built in)
+	float latitude  = m_conf.getLatitude();
+	float longitude = m_conf.getLongitude();
+	int height      = m_conf.getHeight();
 
-                m_writer->setStaticLocation(latitude, longitude, height);
-	// }
+	m_writer->setStaticLocation(latitude, longitude, height);
+
+	// GPS from gpsd ([GPSD] Enable), when built with gpsd
+	if (m_conf.getGPSDEnabled())
+		m_writer->setGPSDLocation(m_conf.getGPSDAddress(), m_conf.getGPSDPort());
 
 	bool ret = m_writer->open();
 	if (!ret) {
@@ -1090,7 +1105,7 @@ void CM17Gateway::createGPS()
 		return;
 	}
 
-	m_gps = new CGPSHandler(callsign, rptSuffix, m_writer);
+	m_gps = new CGPSHandler(callsign, suffix, m_writer);
 }
 
 void CM17Gateway::writeJSONStatus(const std::string& message)
