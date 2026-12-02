@@ -1073,12 +1073,10 @@ void CM17Gateway::createGPS()
 		return;
 
 	std::string callsign  = m_conf.getCallsign();
-	std::string address   = m_conf.getAPRSAddress();
-	unsigned int port     = m_conf.getAPRSPort();
 	std::string suffix    = m_conf.getAPRSSuffix();
 	bool debug            = m_conf.getDebug();
 
-	m_writer = new CAPRSWriter(callsign, suffix, address, port, debug);
+	m_writer = new CAPRSWriter(callsign, suffix, debug);
 
 	unsigned int txFrequency = m_conf.getTxFrequency();
 	unsigned int rxFrequency = m_conf.getRxFrequency();
