@@ -19,6 +19,7 @@
 #include "Conf.h"
 #include "Log.h"
 #include "M17Defines.h"
+#include "M17Utils.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -34,6 +35,7 @@ enum class SECTION {
 	INFO,
 	LOG,
 	APRS,
+	GPSD,
 	VOICE,
 	NETWORK,
 	MQTT,
@@ -49,6 +51,7 @@ m_rptPort(0U),
 m_myPort(0U),
 m_debug(false),
 m_daemon(false),
+m_rfDrop(),
 m_rxFrequency(0U),
 m_txFrequency(0U),
 m_power(0U),
@@ -69,6 +72,9 @@ m_aprsPort(8673U),
 m_aprsSuffix(),
 m_aprsDescription(),
 m_aprsSymbol(),
+m_gpsdEnabled(false),
+m_gpsdAddress("127.0.0.1"),
+m_gpsdPort("2947"),
 m_voiceEnabled(true),
 m_voiceLanguage("en_GB"),
 m_voiceDirectory(),
@@ -121,6 +127,8 @@ bool CConf::read()
 				section = SECTION::LOG;
 			else if (::strncmp(buffer, "[APRS]", 6U) == 0)
 				section = SECTION::APRS;
+			else if (::strncmp(buffer, "[GPSD]", 6U) == 0)
+				section = SECTION::GPSD;
 			else if (::strncmp(buffer, "[Voice]", 7U) == 0)
 				section = SECTION::VOICE;
 			else if (::strncmp(buffer, "[Network]", 9U) == 0)
@@ -181,6 +189,21 @@ bool CConf::read()
 				m_debug = ::atoi(value) == 1;
 			else if (::strcmp(key, "Daemon") == 0)
 				m_daemon = ::atoi(value) == 1;
+			else if (::strcmp(key, "RFDrop") == 0) {
+				// Destinations heard on RF that are not sent to the
+				// reflector, comma separated.
+				m_rfDrop.clear();
+				char* p = ::strtok(value, ",");
+				while (p != nullptr) {
+					std::string dest(p);
+					dest.erase(0U, dest.find_first_not_of(' '));
+					dest.erase(dest.find_last_not_of(' ') + 1U);
+					std::transform(dest.begin(), dest.end(), dest.begin(), ::toupper);
+					if (!dest.empty())
+						m_rfDrop.push_back(dest);
+					p = ::strtok(nullptr, ",");
+				}
+			}
 		} else if (section == SECTION::INFO) {
 			if (::strcmp(key, "TXFrequency") == 0)
 				m_txFrequency = (unsigned int)::atoi(value);
@@ -224,6 +247,13 @@ bool CConf::read()
 				m_aprsDescription = value;
                         else if (::strcmp(key, "Symbol") == 0)
                                 m_aprsSymbol = value;
+		} else if (section == SECTION::GPSD) {
+			if (::strcmp(key, "Enable") == 0)
+				m_gpsdEnabled = ::atoi(value) == 1;
+			else if (::strcmp(key, "Address") == 0)
+				m_gpsdAddress = value;
+			else if (::strcmp(key, "Port") == 0)
+				m_gpsdPort = value;
 		} else if (section == SECTION::VOICE) {
 			if (::strcmp(key, "Enabled") == 0)
 				m_voiceEnabled = ::atoi(value) == 1;
@@ -245,9 +275,7 @@ bool CConf::read()
 			else if (::strcmp(key, "HangTime") == 0)
 				m_networkHangTime = (unsigned int)::atoi(value);
 			else if (::strcmp(key, "Startup") == 0) {
-				m_networkStartup = value;
-				std::replace(m_networkStartup.begin(), m_networkStartup.end(), '_', ' ');
-				m_networkStartup.resize(M17_CALLSIGN_LENGTH, ' ');
+				m_networkStartup = CM17Utils::reflectorName(value);
 			} else if (::strcmp(key, "Revert") == 0)
 				m_networkRevert = ::atoi(value) == 1;
 			else if (::strcmp(key, "Debug") == 0)
@@ -313,6 +341,11 @@ bool CConf::getDebug() const
 bool CConf::getDaemon() const
 {
 	return m_daemon;
+}
+
+std::vector<std::string> CConf::getRFDrop() const
+{
+	return m_rfDrop;
 }
 
 unsigned int CConf::getRxFrequency() const
@@ -413,6 +446,21 @@ std::string CConf::getAPRSDescription() const
 std::string CConf::getAPRSSymbol() const
 {
        return m_aprsSymbol;
+}
+
+bool CConf::getGPSDEnabled() const
+{
+	return m_gpsdEnabled;
+}
+
+std::string CConf::getGPSDAddress() const
+{
+	return m_gpsdAddress;
+}
+
+std::string CConf::getGPSDPort() const
+{
+	return m_gpsdPort;
 }
 
 bool CConf::getVoiceEnabled() const
