@@ -141,6 +141,7 @@ m_reflector(),
 m_addrLen(0U),
 m_addr(),
 m_module(' '),
+m_rfLinkId(0U),
 m_writer(nullptr),
 m_gps(nullptr),
 m_legacy(false),
@@ -660,7 +661,17 @@ int CM17Gateway::run()
 				std::string reflector = dst;
 				char module = reflector.at(M17_CALLSIGN_LENGTH - 1U);
 
-				if (reflector != m_reflector && module >= 'A' && module <= 'Z') {
+				// The current reflector again only when not linked to it: after
+				// an UNLINK (or an unlink for inactivity) m_reflector still
+				// names it, and it has to be possible to link back. Only once
+				// per transmission: every frame of it carries the request, and
+				// if the reflector rejects the link, the status is NOTLINKED
+				// again before the transmission ends.
+				uint16_t id = (buffer[4U] << 8) + (buffer[5U] << 0);
+				bool unlinked = ((m_status == M17_STATUS::NOTLINKED) || (m_status == M17_STATUS::UNLINKING)) && (id != m_rfLinkId);
+				if ((reflector != m_reflector || unlinked) && module >= 'A' && module <= 'Z') {
+					m_rfLinkId = id;
+
 					if (m_status == M17_STATUS::LINKED || m_status == M17_STATUS::LINKING) {
 						LogMessage("Unlinking from reflector %s triggered by %s", m_reflector.c_str(), src.c_str());
 
@@ -798,7 +809,9 @@ int CM17Gateway::run()
 				if (::memcmp(buffer + 0U, "Reflector", 9U) == 0) {
 					std::string reflector = CM17Utils::reflectorName((strlen((char*)buffer + 0U) > 10) ? std::string((char*)(buffer + 10U)) : "");
 
-					if (reflector != m_reflector) {
+					// As for RF: the current reflector again when not linked to it.
+					bool unlinked = (m_status == M17_STATUS::NOTLINKED) || (m_status == M17_STATUS::UNLINKING);
+					if (reflector != m_reflector || (unlinked && !reflector.empty())) {
 						if (m_status == M17_STATUS::LINKED || m_status == M17_STATUS::LINKING) {
 							LogMessage("Unlinked from reflector %s by remote command", m_reflector.c_str());
 
