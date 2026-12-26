@@ -27,6 +27,8 @@ CM17LSF::CM17LSF() :
 m_lsf(nullptr)
 {
 	m_lsf = new unsigned char[M17_LSF_LENGTH_BYTES];
+
+	::memset(m_lsf, 0x00U, M17_LSF_LENGTH_BYTES);
 }
 
 CM17LSF::~CM17LSF()
@@ -75,7 +77,7 @@ unsigned char CM17LSF::getPacketStream() const
 
 void CM17LSF::setPacketStream(unsigned char ps)
 {
-	m_lsf[13U] &= 0xF7U;
+	m_lsf[13U] &= 0xFEU;
 	m_lsf[13U] |= ps & 0x01U;
 }
 
